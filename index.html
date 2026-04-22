@@ -335,24 +335,24 @@
                 <div class="options-container">
                     <div class="option-card selected" data-shape="circle">
                         <h3>圆形</h3>
-                        <p>计算圆形的面积</p>
+                        <p>半径为5，外切正方形10×10</p>
                     </div>
                     <div class="option-card" data-shape="square">
                         <h3>正方形</h3>
-                        <p>计算正方形的面积</p>
+                        <p>边长为10，外切矩形15×15</p>
                     </div>
                     <div class="option-card" data-shape="triangle">
                         <h3>三角形</h3>
-                        <p>计算三角形的面积</p>
+                        <p>底10，高10，外切矩形10×10</p>
                     </div>
                     <div class="option-card" data-shape="ellipse">
                         <h3>椭圆</h3>
-                        <p>计算椭圆的面积</p>
+                        <p>长轴10，短轴6，外切矩形10×6</p>
                     </div>
                 </div>
 
                 <div class="input-group">
-                    <label for="shape-scale">图形缩放系数 (1-10)</label>
+                    <label for="shape-scale">显示缩放系数 (1-10) - 仅影响显示大小，不影响面积计算</label>
                     <input type="number" id="shape-scale" min="1" max="10" step="0.5" value="5">
                 </div>
             </div>
@@ -438,9 +438,17 @@
                 <h4>使用提示</h4>
                 <ul>
                     <li>蒙特卡洛方法是一种随机模拟方法，模拟次数越多，结果越精确</li>
+                    <li>几何图形参数（固定值）：
+                        <ul>
+                            <li>圆形：半径为5，外切正方形10×10</li>
+                            <li>正方形：边长为10，外切矩形15×15（蒙特卡洛方法有实际意义）</li>
+                            <li>三角形：底10，高10，外切矩形10×10</li>
+                            <li>椭圆：长轴10，短轴6，外切矩形10×6</li>
+                        </ul>
+                    </li>
                     <li>支持的数学函数: sin, cos, tan, exp, log, sqrt, abs, 以及基本运算符 (+, -, *, /, ^)</li>
                     <li>模拟次数上限为100000次，避免程序性能问题</li>
-                    <li>几何图形的缩放系数越大，图形在画布上显示得越大</li>
+                    <li>显示缩放系数仅影响图形在画布上的显示大小，不影响面积计算结果</li>
                 </ul>
             </div>
         </div>
@@ -524,6 +532,35 @@
             hideResults();
         }
 
+        // 图形参数定义（固定值，不随缩放系数改变）
+        const shapeParams = {
+            circle: {
+                radius: 5,
+                boundingBoxSize: 10,
+                actualArea: function() { return Math.PI * this.radius * this.radius; }
+            },
+            square: {
+                side: 10,
+                boundingBoxWidth: 15,
+                boundingBoxHeight: 15,
+                actualArea: function() { return this.side * this.side; }
+            },
+            triangle: {
+                base: 10,
+                height: 10,
+                boundingBoxWidth: 10,
+                boundingBoxHeight: 10,
+                actualArea: function() { return (this.base * this.height) / 2; }
+            },
+            ellipse: {
+                majorAxis: 10,
+                minorAxis: 6,
+                boundingBoxWidth: 10,
+                boundingBoxHeight: 6,
+                actualArea: function() { return Math.PI * (this.majorAxis / 2) * (this.minorAxis / 2); }
+            }
+        };
+
         // 绘制初始图形
         function drawInitialShape() {
             clearCanvas();
@@ -549,7 +586,8 @@
         function drawCircle(scale) {
             const centerX = canvas.width / 2;
             const centerY = canvas.height / 2;
-            const radius = scale * 15;
+            const radius = scale * 15;  // 显示半径（5单位×3）
+            const boundingBoxSize = scale * 30;  // 外切正方形大小（10单位×3）
 
             ctx.beginPath();
             ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
@@ -561,7 +599,7 @@
 
             // 绘制外切正方形
             ctx.beginPath();
-            ctx.rect(centerX - radius, centerY - radius, radius * 2, radius * 2);
+            ctx.rect(centerX - boundingBoxSize / 2, centerY - boundingBoxSize / 2, boundingBoxSize, boundingBoxSize);
             ctx.strokeStyle = '#dc3545';
             ctx.lineWidth = 1;
             ctx.setLineDash([5, 5]);
@@ -573,9 +611,21 @@
         function drawSquare(scale) {
             const centerX = canvas.width / 2;
             const centerY = canvas.height / 2;
-            const side = scale * 20;
+            const side = scale * 20;  // 正方形边长（10单位×2）
             const halfSide = side / 2;
+            const boundingBoxWidth = scale * 30;  // 外切矩形宽度（15单位×2）
+            const boundingBoxHeight = scale * 30;  // 外切矩形高度（15单位×2）
 
+            // 绘制外切矩形
+            ctx.beginPath();
+            ctx.rect(centerX - boundingBoxWidth / 2, centerY - boundingBoxHeight / 2, boundingBoxWidth, boundingBoxHeight);
+            ctx.strokeStyle = '#dc3545';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 绘制正方形
             ctx.beginPath();
             ctx.rect(centerX - halfSide, centerY - halfSide, side, side);
             ctx.strokeStyle = '#667eea';
@@ -807,71 +857,104 @@
 
             let insideCount = 0;
             let totalCount = 0;
-            let boundingBox, isPointInside;
+            let boundingBox, isPointInside, actualArea, shapeName;
 
             // 根据图形类型设置边界框和点检测函数
             switch (currentShape) {
                 case 'circle': {
-                    const radius = scale * 15;
+                    const params = shapeParams.circle;
+                    const radius = scale * 15;  // 显示半径（5单位×3）
+                    const boundingBoxSize = scale * 30;  // 外切正方形大小（10单位×3）
+                    
                     boundingBox = {
-                        x: centerX - radius,
-                        y: centerY - radius,
-                        width: radius * 2,
-                        height: radius * 2
+                        x: centerX - boundingBoxSize / 2,
+                        y: centerY - boundingBoxSize / 2,
+                        width: boundingBoxSize,
+                        height: boundingBoxSize
                     };
+                    
                     isPointInside = (px, py) => {
                         const dx = px - centerX;
                         const dy = py - centerY;
                         return dx * dx + dy * dy <= radius * radius;
                     };
+                    
+                    actualArea = params.actualArea();
+                    shapeName = '圆形 (半径5)';
                     break;
                 }
                 case 'square': {
-                    const side = scale * 20;
+                    const params = shapeParams.square;
+                    const side = scale * 20;  // 正方形边长（10单位×2）
                     const halfSide = side / 2;
+                    const boundingBoxWidth = scale * 30;  // 外切矩形宽度（15单位×2）
+                    const boundingBoxHeight = scale * 30;  // 外切矩形高度（15单位×2）
+                    
                     boundingBox = {
-                        x: centerX - halfSide,
-                        y: centerY - halfSide,
-                        width: side,
-                        height: side
+                        x: centerX - boundingBoxWidth / 2,
+                        y: centerY - boundingBoxHeight / 2,
+                        width: boundingBoxWidth,
+                        height: boundingBoxHeight
                     };
+                    
                     isPointInside = (px, py) => {
-                        return px >= boundingBox.x && px <= boundingBox.x + boundingBox.width &&
-                               py >= boundingBox.y && py <= boundingBox.y + boundingBox.height;
+                        return px >= centerX - halfSide && px <= centerX + halfSide &&
+                               py >= centerY - halfSide && py <= centerY + halfSide;
                     };
+                    
+                    actualArea = params.actualArea();
+                    shapeName = '正方形 (边长10)';
                     break;
                 }
                 case 'triangle': {
-                    const size = scale * 20;
+                    const params = shapeParams.triangle;
+                    const base = scale * 20;  // 底（10单位×2）
+                    const height = scale * 20;  // 高（10单位×2）
+                    const boundingBoxWidth = scale * 20;  // 外切矩形宽度（10单位×2）
+                    const boundingBoxHeight = scale * 20;  // 外切矩形高度（10单位×2）
+                    
                     boundingBox = {
-                        x: centerX - size,
-                        y: centerY - size,
-                        width: size * 2,
-                        height: size * 2
+                        x: centerX - boundingBoxWidth / 2,
+                        y: centerY - boundingBoxHeight / 2,
+                        width: boundingBoxWidth,
+                        height: boundingBoxHeight
                     };
+                    
                     // 三角形顶点
-                    const p1 = { x: centerX, y: centerY - size };
-                    const p2 = { x: centerX - size, y: centerY + size };
-                    const p3 = { x: centerX + size, y: centerY + size };
+                    const p1 = { x: centerX, y: centerY - height / 2 };
+                    const p2 = { x: centerX - base / 2, y: centerY + height / 2 };
+                    const p3 = { x: centerX + base / 2, y: centerY + height / 2 };
+                    
                     isPointInside = (px, py) => {
                         return isPointInTriangle({ x: px, y: py }, p1, p2, p3);
                     };
+                    
+                    actualArea = params.actualArea();
+                    shapeName = '三角形 (底10，高10)';
                     break;
                 }
                 case 'ellipse': {
-                    const radiusX = scale * 25;
-                    const radiusY = scale * 15;
+                    const params = shapeParams.ellipse;
+                    const majorAxis = scale * 20;  // 长轴（10单位×2）
+                    const minorAxis = scale * 12;  // 短轴（6单位×2）
+                    const radiusX = majorAxis / 2;
+                    const radiusY = minorAxis / 2;
+                    
                     boundingBox = {
                         x: centerX - radiusX,
                         y: centerY - radiusY,
-                        width: radiusX * 2,
-                        height: radiusY * 2
+                        width: majorAxis,
+                        height: minorAxis
                     };
+                    
                     isPointInside = (px, py) => {
                         const dx = px - centerX;
                         const dy = py - centerY;
                         return (dx * dx) / (radiusX * radiusX) + (dy * dy) / (radiusY * radiusY) <= 1;
                     };
+                    
+                    actualArea = params.actualArea();
+                    shapeName = '椭圆 (长轴10，短轴6)';
                     break;
                 }
                 default:
@@ -902,12 +985,27 @@
                 ctx.fillRect(randomX - 1, randomY - 1, 2, 2);
             }
 
-            // 计算面积
-            const boundingBoxArea = boundingBox.width * boundingBox.height;
-            const estimatedArea = (insideCount / totalCount) * boundingBoxArea;
-
-            // 获取理论值
-            let actualArea = getActualShapeArea(scale);
+            // 计算实际面积（基于固定参数，与显示缩放无关）
+            let actualBoundingBoxArea;
+            switch (currentShape) {
+                case 'circle':
+                    actualBoundingBoxArea = shapeParams.circle.boundingBoxSize * shapeParams.circle.boundingBoxSize;
+                    break;
+                case 'square':
+                    actualBoundingBoxArea = shapeParams.square.boundingBoxWidth * shapeParams.square.boundingBoxHeight;
+                    break;
+                case 'triangle':
+                    actualBoundingBoxArea = shapeParams.triangle.boundingBoxWidth * shapeParams.triangle.boundingBoxHeight;
+                    break;
+                case 'ellipse':
+                    actualBoundingBoxArea = shapeParams.ellipse.boundingBoxWidth * shapeParams.ellipse.boundingBoxHeight;
+                    break;
+                default:
+                    actualBoundingBoxArea = 1;
+            }
+            
+            // 使用比例计算实际面积
+            const estimatedArea = (insideCount / totalCount) * actualBoundingBoxArea;
 
             // 计算相对误差
             const relativeError = Math.abs((estimatedArea - actualArea) / actualArea) * 100;
@@ -917,7 +1015,7 @@
                 estimatedArea,
                 `蒙特卡洛模拟 (${count}次): 内部点 ${insideCount}, 外部点 ${totalCount - insideCount}`,
                 actualArea,
-                `理论值 (${getShapeName()})`,
+                `理论值 (${shapeName})`,
                 relativeError
             );
         }
@@ -1029,42 +1127,7 @@
             return (h / 3) * sum;
         }
 
-        // 获取图形的理论面积
-        function getActualShapeArea(scale) {
-            switch (currentShape) {
-                case 'circle':
-                    const circleRadius = scale * 15;
-                    return Math.PI * circleRadius * circleRadius;
-                case 'square':
-                    const squareSide = scale * 20;
-                    return squareSide * squareSide;
-                case 'triangle':
-                    const triangleSize = scale * 20;
-                    return (triangleSize * 2 * triangleSize * 2) / 2;
-                case 'ellipse':
-                    const ellipseRadiusX = scale * 25;
-                    const ellipseRadiusY = scale * 15;
-                    return Math.PI * ellipseRadiusX * ellipseRadiusY;
-                default:
-                    return 0;
-            }
-        }
 
-        // 获取图形名称
-        function getShapeName() {
-            switch (currentShape) {
-                case 'circle':
-                    return '圆形';
-                case 'square':
-                    return '正方形';
-                case 'triangle':
-                    return '三角形';
-                case 'ellipse':
-                    return '椭圆';
-                default:
-                    return '未知图形';
-            }
-        }
 
         // 检查点是否在三角形内
         function isPointInTriangle(pt, v1, v2, v3) {
@@ -1146,14 +1209,35 @@
         // 显示理论值
         function showActual() {
             if (currentMode === 'shape') {
-                const scale = parseFloat(document.getElementById('shape-scale').value) || 5;
-                const actualArea = getActualShapeArea(scale);
+                let actualArea, shapeName;
+                
+                switch (currentShape) {
+                    case 'circle':
+                        actualArea = shapeParams.circle.actualArea();
+                        shapeName = '圆形 (半径5)';
+                        break;
+                    case 'square':
+                        actualArea = shapeParams.square.actualArea();
+                        shapeName = '正方形 (边长10)';
+                        break;
+                    case 'triangle':
+                        actualArea = shapeParams.triangle.actualArea();
+                        shapeName = '三角形 (底10，高10)';
+                        break;
+                    case 'ellipse':
+                        actualArea = shapeParams.ellipse.actualArea();
+                        shapeName = '椭圆 (长轴10，短轴6)';
+                        break;
+                    default:
+                        actualArea = 0;
+                        shapeName = '未知图形';
+                }
 
                 showResults(
                     actualArea,
                     '理论值',
                     actualArea,
-                    `理论值 (${getShapeName()})`,
+                    `理论值 (${shapeName})`,
                     0
                 );
             } else {
