@@ -639,12 +639,15 @@
         function drawTriangle(scale) {
             const centerX = canvas.width / 2;
             const centerY = canvas.height / 2;
-            const size = scale * 20;
+            const base = scale * 20;  // 底（与模拟时一致）
+            const height = scale * 20;  // 高（与模拟时一致）
+            const halfBase = base / 2;
+            const halfHeight = height / 2;
 
             ctx.beginPath();
-            ctx.moveTo(centerX, centerY - size);
-            ctx.lineTo(centerX - size, centerY + size);
-            ctx.lineTo(centerX + size, centerY + size);
+            ctx.moveTo(centerX, centerY - halfHeight);
+            ctx.lineTo(centerX - halfBase, centerY + halfHeight);
+            ctx.lineTo(centerX + halfBase, centerY + halfHeight);
             ctx.closePath();
             ctx.strokeStyle = '#667eea';
             ctx.lineWidth = 2;
@@ -654,7 +657,7 @@
 
             // 绘制外切矩形
             ctx.beginPath();
-            ctx.rect(centerX - size, centerY - size, size * 2, size * 2);
+            ctx.rect(centerX - halfBase, centerY - halfHeight, base, height);
             ctx.strokeStyle = '#dc3545';
             ctx.lineWidth = 1;
             ctx.setLineDash([5, 5]);
@@ -666,8 +669,10 @@
         function drawEllipse(scale) {
             const centerX = canvas.width / 2;
             const centerY = canvas.height / 2;
-            const radiusX = scale * 25;
-            const radiusY = scale * 15;
+            const majorAxis = scale * 20;  // 长轴（与模拟时一致）
+            const minorAxis = scale * 12;  // 短轴（与模拟时一致）
+            const radiusX = majorAxis / 2;
+            const radiusY = minorAxis / 2;
 
             ctx.beginPath();
             ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, 2 * Math.PI);
@@ -679,7 +684,7 @@
 
             // 绘制外切矩形
             ctx.beginPath();
-            ctx.rect(centerX - radiusX, centerY - radiusY, radiusX * 2, radiusY * 2);
+            ctx.rect(centerX - radiusX, centerY - radiusY, majorAxis, minorAxis);
             ctx.strokeStyle = '#dc3545';
             ctx.lineWidth = 1;
             ctx.setLineDash([5, 5]);
