@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蒙特卡洛面积计算</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            color: #667eea;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin-right: 10px;
+            border-radius: 4px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .option-card {
+            flex: 1;
+            min-width: 150px;
+            max-width: 200px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .option-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .option-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        }
+
+        .option-card h3 {
+            font-size: 1rem;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .option-card p {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .input-group input,
+        .input-group select,
+        .input-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-group textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .canvas-container {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        canvas {
+            max-width: 100%;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            background: white;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            min-width: 150px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(108, 117, 125, 0.4);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .result-container {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .result-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .result-item h3 {
+            font-size: 1.1rem;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .result-item p {
+            font-size: 1.1rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .result-item .note {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: normal;
+            margin-top: 5px;
+        }
+
+        .tips {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 20px;
+        }
+
+        .tips h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .tips ul {
+            margin-left: 20px;
+            color: #856404;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 20px;
+            color: #721c24;
+            font-weight: 600;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .options-container {
+                flex-direction: column;
+            }
+
+            .option-card {
+                max-width: 100%;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>蒙特卡洛面积计算</h1>
+            <p>使用蒙特卡洛方法计算几何图形面积和函数积分</p>
+        </div>
+
+        <div class="content">
+            <div class="section">
+                <h2 class="section-title">选择计算模式</h2>
+                <div class="options-container">
+                    <div class="option-card selected" data-mode="shape">
+                        <h3>几何图形</h3>
+                        <p>计算圆形、正方形等基础图形的面积</p>
+                    </div>
+                    <div class="option-card" data-mode="function">
+                        <h3>函数图像</h3>
+                        <p>输入自定义函数，计算与坐标轴围成的面积</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 几何图形模式 -->
+            <div id="shape-section" class="section">
+                <h2 class="section-title">选择图形</h2>
+                <div class="options-container">
+                    <div class="option-card selected" data-shape="circle">
+                        <h3>圆形</h3>
+                        <p>计算圆形的面积</p>
+                    </div>
+                    <div class="option-card" data-shape="square">
+                        <h3>正方形</h3>
+                        <p>计算正方形的面积</p>
+                    </div>
+                    <div class="option-card" data-shape="triangle">
+                        <h3>三角形</h3>
+                        <p>计算三角形的面积</p>
+                    </div>
+                    <div class="option-card" data-shape="ellipse">
+                        <h3>椭圆</h3>
+                        <p>计算椭圆的面积</p>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="shape-scale">图形缩放系数 (1-10)</label>
+                    <input type="number" id="shape-scale" min="1" max="10" step="0.5" value="5">
+                </div>
+            </div>
+
+            <!-- 函数图像模式 -->
+            <div id="function-section" class="section hidden">
+                <h2 class="section-title">输入函数</h2>
+                <div class="input-group">
+                    <label for="function-input">函数表达式 (使用x作为变量，例如: x^2, sin(x), x+1)</label>
+                    <textarea id="function-input" placeholder="例如: x^2">x^2</textarea>
+                </div>
+
+                <div class="input-group">
+                    <label for="function-mode">计算模式</label>
+                    <select id="function-mode">
+                        <option value="x-axis">与x轴围成的面积</option>
+                        <option value="y-axis">与y轴围成的面积</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="x-range-min">x轴范围 - 最小值</label>
+                    <input type="number" id="x-range-min" value="0">
+                </div>
+
+                <div class="input-group">
+                    <label for="x-range-max">x轴范围 - 最大值</label>
+                    <input type="number" id="x-range-max" value="10">
+                </div>
+
+                <div class="input-group">
+                    <label for="y-range-min">y轴范围 - 最小值</label>
+                    <input type="number" id="y-range-min" value="0">
+                </div>
+
+                <div class="input-group">
+                    <label for="y-range-max">y轴范围 - 最大值</label>
+                    <input type="number" id="y-range-max" value="100">
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">模拟参数</h2>
+                <div class="input-group">
+                    <label for="simulation-count">模拟次数 (1000-100000)</label>
+                    <input type="number" id="simulation-count" min="1000" max="100000" value="10000">
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">可视化展示</h2>
+                <div class="canvas-container">
+                    <canvas id="graph-canvas" width="600" height="400"></canvas>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" id="start-simulation">开始模拟</button>
+                <button class="btn-secondary" id="clear-canvas">清空画布</button>
+                <button class="btn-success" id="show-actual">显示理论值</button>
+            </div>
+
+            <div id="error-message" class="error-message hidden"></div>
+
+            <div id="result-container" class="result-container hidden">
+                <div class="result-item">
+                    <h3>蒙特卡洛方法计算结果</h3>
+                    <p id="monte-carlo-result">-</p>
+                    <p class="note" id="monte-carlo-note">-</p>
+                </div>
+                <div class="result-item">
+                    <h3>理论值/数值积分结果</h3>
+                    <p id="actual-result">-</p>
+                    <p class="note" id="actual-note">-</p>
+                </div>
+                <div class="result-item">
+                    <h3>相对误差</h3>
+                    <p id="error-result">-</p>
+                </div>
+            </div>
+
+            <div class="tips">
+                <h4>使用提示</h4>
+                <ul>
+                    <li>蒙特卡洛方法是一种随机模拟方法，模拟次数越多，结果越精确</li>
+                    <li>支持的数学函数: sin, cos, tan, exp, log, sqrt, abs, 以及基本运算符 (+, -, *, /, ^)</li>
+                    <li>模拟次数上限为100000次，避免程序性能问题</li>
+                    <li>几何图形的缩放系数越大，图形在画布上显示得越大</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentMode = 'shape';
+        let currentShape = 'circle';
+        let canvas, ctx;
+        let isSimulationRunning = false;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 获取canvas元素
+            canvas = document.getElementById('graph-canvas');
+            ctx = canvas.getContext('2d');
+
+            // 绑定模式选择事件
+            document.querySelectorAll('.option-card[data-mode]').forEach(card => {
+                card.addEventListener('click', () => {
+                    selectMode(card.dataset.mode);
+                });
+            });
+
+            // 绑定图形选择事件
+            document.querySelectorAll('.option-card[data-shape]').forEach(card => {
+                card.addEventListener('click', () => {
+                    selectShape(card.dataset.shape);
+                });
+            });
+
+            // 绑定按钮事件
+            document.getElementById('start-simulation').addEventListener('click', startSimulation);
+            document.getElementById('clear-canvas').addEventListener('click', clearCanvas);
+            document.getElementById('show-actual').addEventListener('click', showActual);
+
+            // 初始化显示
+            selectMode('shape');
+            selectShape('circle');
+            drawInitialShape();
+        });
+
+        // 选择计算模式
+        function selectMode(mode) {
+            currentMode = mode;
+            
+            // 更新UI
+            document.querySelectorAll('.option-card[data-mode]').forEach(card => {
+                card.classList.toggle('selected', card.dataset.mode === mode);
+            });
+
+            // 显示/隐藏相应部分
+            document.getElementById('shape-section').classList.toggle('hidden', mode !== 'shape');
+            document.getElementById('function-section').classList.toggle('hidden', mode !== 'function');
+
+            // 清空画布和结果
+            clearCanvas();
+            hideResults();
+            hideError();
+
+            // 根据模式绘制初始内容
+            if (mode === 'shape') {
+                drawInitialShape();
+            } else {
+                drawFunctionGraph();
+            }
+        }
+
+        // 选择图形
+        function selectShape(shape) {
+            currentShape = shape;
+            
+            // 更新UI
+            document.querySelectorAll('.option-card[data-shape]').forEach(card => {
+                card.classList.toggle('selected', card.dataset.shape === shape);
+            });
+
+            // 绘制选中的图形
+            drawInitialShape();
+            hideResults();
+        }
+
+        // 绘制初始图形
+        function drawInitialShape() {
+            clearCanvas();
+            const scale = parseFloat(document.getElementById('shape-scale').value) || 5;
+            
+            switch (currentShape) {
+                case 'circle':
+                    drawCircle(scale);
+                    break;
+                case 'square':
+                    drawSquare(scale);
+                    break;
+                case 'triangle':
+                    drawTriangle(scale);
+                    break;
+                case 'ellipse':
+                    drawEllipse(scale);
+                    break;
+            }
+        }
+
+        // 绘制圆形
+        function drawCircle(scale) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = scale * 15;
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.1)';
+            ctx.fill();
+
+            // 绘制外切正方形
+            ctx.beginPath();
+            ctx.rect(centerX - radius, centerY - radius, radius * 2, radius * 2);
+            ctx.strokeStyle = '#dc3545';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // 绘制正方形
+        function drawSquare(scale) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const side = scale * 20;
+            const halfSide = side / 2;
+
+            ctx.beginPath();
+            ctx.rect(centerX - halfSide, centerY - halfSide, side, side);
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.1)';
+            ctx.fill();
+        }
+
+        // 绘制三角形
+        function drawTriangle(scale) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const size = scale * 20;
+
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY - size);
+            ctx.lineTo(centerX - size, centerY + size);
+            ctx.lineTo(centerX + size, centerY + size);
+            ctx.closePath();
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.1)';
+            ctx.fill();
+
+            // 绘制外切矩形
+            ctx.beginPath();
+            ctx.rect(centerX - size, centerY - size, size * 2, size * 2);
+            ctx.strokeStyle = '#dc3545';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // 绘制椭圆
+        function drawEllipse(scale) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radiusX = scale * 25;
+            const radiusY = scale * 15;
+
+            ctx.beginPath();
+            ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, 2 * Math.PI);
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.1)';
+            ctx.fill();
+
+            // 绘制外切矩形
+            ctx.beginPath();
+            ctx.rect(centerX - radiusX, centerY - radiusY, radiusX * 2, radiusY * 2);
+            ctx.strokeStyle = '#dc3545';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // 绘制函数图像
+        function drawFunctionGraph() {
+            clearCanvas();
+
+            const functionInput = document.getElementById('function-input').value;
+            const xMin = parseFloat(document.getElementById('x-range-min').value);
+            const xMax = parseFloat(document.getElementById('x-range-max').value);
+            const yMin = parseFloat(document.getElementById('y-range-min').value);
+            const yMax = parseFloat(document.getElementById('y-range-max').value);
+            const functionMode = document.getElementById('function-mode').value;
+
+            try {
+                // 解析函数
+                const f = parseFunction(functionInput);
+
+                // 绘制坐标轴
+                drawAxes(xMin, xMax, yMin, yMax);
+
+                // 绘制函数图像
+                ctx.beginPath();
+                ctx.strokeStyle = '#667eea';
+                ctx.lineWidth = 2;
+
+                let started = false;
+                const xRange = xMax - xMin;
+                const yRange = yMax - yMin;
+
+                for (let i = 0; i <= canvas.width; i++) {
+                    const x = xMin + (i / canvas.width) * xRange;
+                    const y = f(x);
+
+                    // 检查y值是否在范围内
+                    if (y < yMin || y > yMax) {
+                        started = false;
+                        continue;
+                    }
+
+                    const pixelX = i;
+                    const pixelY = canvas.height - ((y - yMin) / yRange) * canvas.height;
+
+                    if (!started) {
+                        ctx.moveTo(pixelX, pixelY);
+                        started = true;
+                    } else {
+                        ctx.lineTo(pixelX, pixelY);
+                    }
+                }
+
+                ctx.stroke();
+
+                // 填充函数与坐标轴之间的区域
+                ctx.fillStyle = 'rgba(102, 126, 234, 0.1)';
+
+                if (functionMode === 'x-axis') {
+                    // 与x轴围成的面积
+                    const pixelYZero = canvas.height - ((0 - yMin) / yRange) * canvas.height;
+                    ctx.beginPath();
+                    ctx.moveTo(0, pixelYZero);
+
+                    for (let i = 0; i <= canvas.width; i++) {
+                        const x = xMin + (i / canvas.width) * xRange;
+                        const y = f(x);
+
+                        if (y >= yMin && y <= yMax) {
+                            const pixelY = canvas.height - ((y - yMin) / yRange) * canvas.height;
+                            ctx.lineTo(i, pixelY);
+                        }
+                    }
+
+                    ctx.lineTo(canvas.width, pixelYZero);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (functionMode === 'y-axis') {
+                    // 与y轴围成的面积 - 简化处理，绘制整个区域
+                    ctx.beginPath();
+                    ctx.moveTo(0, canvas.height);
+
+                    for (let i = 0; i <= canvas.width; i++) {
+                        const x = xMin + (i / canvas.width) * xRange;
+                        const y = f(x);
+
+                        if (y >= yMin && y <= yMax) {
+                            const pixelY = canvas.height - ((y - yMin) / yRange) * canvas.height;
+                            ctx.lineTo(i, pixelY);
+                        }
+                    }
+
+                    ctx.lineTo(canvas.width, canvas.height);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+            } catch (error) {
+                showError('函数解析错误: ' + error.message);
+            }
+        }
+
+        // 绘制坐标轴
+        function drawAxes(xMin, xMax, yMin, yMax) {
+            const xRange = xMax - xMin;
+            const yRange = yMax - yMin;
+
+            // 绘制x轴
+            ctx.beginPath();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+
+            const pixelYZero = canvas.height - ((0 - yMin) / yRange) * canvas.height;
+            if (pixelYZero >= 0 && pixelYZero <= canvas.height) {
+                ctx.moveTo(0, pixelYZero);
+                ctx.lineTo(canvas.width, pixelYZero);
+            } else {
+                ctx.moveTo(0, canvas.height / 2);
+                ctx.lineTo(canvas.width, canvas.height / 2);
+            }
+            ctx.stroke();
+
+            // 绘制y轴
+            ctx.beginPath();
+            const pixelXZero = (0 - xMin) / xRange * canvas.width;
+            if (pixelXZero >= 0 && pixelXZero <= canvas.width) {
+                ctx.moveTo(pixelXZero, 0);
+                ctx.lineTo(pixelXZero, canvas.height);
+            } else {
+                ctx.moveTo(canvas.width / 2, 0);
+                ctx.lineTo(canvas.width / 2, canvas.height);
+            }
+            ctx.stroke();
+        }
+
+        // 开始模拟
+        function startSimulation() {
+            if (isSimulationRunning) {
+                return;
+            }
+
+            isSimulationRunning = true;
+            hideError();
+            hideResults();
+
+            // 验证参数
+            const simulationCount = parseInt(document.getElementById('simulation-count').value);
+            if (isNaN(simulationCount) || simulationCount < 1000 || simulationCount > 100000) {
+                showError('模拟次数必须在1000到100000之间');
+                isSimulationRunning = false;
+                return;
+            }
+
+            try {
+                if (currentMode === 'shape') {
+                    simulateShape(simulationCount);
+                } else {
+                    simulateFunction(simulationCount);
+                }
+            } catch (error) {
+                showError('模拟过程中发生错误: ' + error.message);
+                isSimulationRunning = false;
+            }
+
+            isSimulationRunning = false;
+        }
+
+        // 模拟几何图形
+        function simulateShape(count) {
+            const scale = parseFloat(document.getElementById('shape-scale').value) || 5;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            let insideCount = 0;
+            let totalCount = 0;
+            let boundingBox, isPointInside;
+
+            // 根据图形类型设置边界框和点检测函数
+            switch (currentShape) {
+                case 'circle': {
+                    const radius = scale * 15;
+                    boundingBox = {
+                        x: centerX - radius,
+                        y: centerY - radius,
+                        width: radius * 2,
+                        height: radius * 2
+                    };
+                    isPointInside = (px, py) => {
+                        const dx = px - centerX;
+                        const dy = py - centerY;
+                        return dx * dx + dy * dy <= radius * radius;
+                    };
+                    break;
+                }
+                case 'square': {
+                    const side = scale * 20;
+                    const halfSide = side / 2;
+                    boundingBox = {
+                        x: centerX - halfSide,
+                        y: centerY - halfSide,
+                        width: side,
+                        height: side
+                    };
+                    isPointInside = (px, py) => {
+                        return px >= boundingBox.x && px <= boundingBox.x + boundingBox.width &&
+                               py >= boundingBox.y && py <= boundingBox.y + boundingBox.height;
+                    };
+                    break;
+                }
+                case 'triangle': {
+                    const size = scale * 20;
+                    boundingBox = {
+                        x: centerX - size,
+                        y: centerY - size,
+                        width: size * 2,
+                        height: size * 2
+                    };
+                    // 三角形顶点
+                    const p1 = { x: centerX, y: centerY - size };
+                    const p2 = { x: centerX - size, y: centerY + size };
+                    const p3 = { x: centerX + size, y: centerY + size };
+                    isPointInside = (px, py) => {
+                        return isPointInTriangle({ x: px, y: py }, p1, p2, p3);
+                    };
+                    break;
+                }
+                case 'ellipse': {
+                    const radiusX = scale * 25;
+                    const radiusY = scale * 15;
+                    boundingBox = {
+                        x: centerX - radiusX,
+                        y: centerY - radiusY,
+                        width: radiusX * 2,
+                        height: radiusY * 2
+                    };
+                    isPointInside = (px, py) => {
+                        const dx = px - centerX;
+                        const dy = py - centerY;
+                        return (dx * dx) / (radiusX * radiusX) + (dy * dy) / (radiusY * radiusY) <= 1;
+                    };
+                    break;
+                }
+                default:
+                    throw new Error('未知的图形类型');
+            }
+
+            // 绘制初始图形
+            drawInitialShape();
+
+            // 开始模拟
+            for (let i = 0; i < count; i++) {
+                // 生成随机点
+                const randomX = boundingBox.x + Math.random() * boundingBox.width;
+                const randomY = boundingBox.y + Math.random() * boundingBox.height;
+
+                totalCount++;
+
+                // 检查点是否在图形内
+                if (isPointInside(randomX, randomY)) {
+                    insideCount++;
+                    // 绘制内部点 (绿色)
+                    ctx.fillStyle = 'rgba(40, 167, 69, 0.5)';
+                } else {
+                    // 绘制外部点 (红色)
+                    ctx.fillStyle = 'rgba(220, 53, 69, 0.5)';
+                }
+
+                ctx.fillRect(randomX - 1, randomY - 1, 2, 2);
+            }
+
+            // 计算面积
+            const boundingBoxArea = boundingBox.width * boundingBox.height;
+            const estimatedArea = (insideCount / totalCount) * boundingBoxArea;
+
+            // 获取理论值
+            let actualArea = getActualShapeArea(scale);
+
+            // 计算相对误差
+            const relativeError = Math.abs((estimatedArea - actualArea) / actualArea) * 100;
+
+            // 显示结果
+            showResults(
+                estimatedArea,
+                `蒙特卡洛模拟 (${count}次): 内部点 ${insideCount}, 外部点 ${totalCount - insideCount}`,
+                actualArea,
+                `理论值 (${getShapeName()})`,
+                relativeError
+            );
+        }
+
+        // 模拟函数图像
+        function simulateFunction(count) {
+            const functionInput = document.getElementById('function-input').value;
+            const xMin = parseFloat(document.getElementById('x-range-min').value);
+            const xMax = parseFloat(document.getElementById('x-range-max').value);
+            const yMin = parseFloat(document.getElementById('y-range-min').value);
+            const yMax = parseFloat(document.getElementById('y-range-max').value);
+            const functionMode = document.getElementById('function-mode').value;
+
+            // 解析函数
+            const f = parseFunction(functionInput);
+
+            // 绘制函数图像
+            drawFunctionGraph();
+
+            let insideCount = 0;
+            let totalCount = 0;
+
+            // 计算边界框
+            const xRange = xMax - xMin;
+            const yRange = yMax - yMin;
+
+            // 开始模拟
+            for (let i = 0; i < count; i++) {
+                // 生成随机点
+                const randomX = xMin + Math.random() * xRange;
+                const randomY = yMin + Math.random() * yRange;
+
+                totalCount++;
+
+                // 计算函数值
+                const fx = f(randomX);
+
+                // 检查点是否在曲线下
+                let isInside = false;
+                if (functionMode === 'x-axis') {
+                    // 与x轴围成的面积
+                    if (fx >= 0) {
+                        isInside = randomY >= 0 && randomY <= fx;
+                    } else {
+                        isInside = randomY <= 0 && randomY >= fx;
+                    }
+                } else if (functionMode === 'y-axis') {
+                    // 与y轴围成的面积 - 简化处理
+                    isInside = randomY >= 0 && randomY <= fx;
+                }
+
+                if (isInside) {
+                    insideCount++;
+                    // 绘制内部点 (绿色)
+                    ctx.fillStyle = 'rgba(40, 167, 69, 0.5)';
+                } else {
+                    // 绘制外部点 (红色)
+                    ctx.fillStyle = 'rgba(220, 53, 69, 0.5)';
+                }
+
+                // 转换为画布坐标
+                const pixelX = (randomX - xMin) / xRange * canvas.width;
+                const pixelY = canvas.height - ((randomY - yMin) / yRange) * canvas.height;
+
+                ctx.fillRect(pixelX - 1, pixelY - 1, 2, 2);
+            }
+
+            // 计算面积
+            const boundingBoxArea = xRange * yRange;
+            const estimatedArea = (insideCount / totalCount) * boundingBoxArea;
+
+            // 计算数值积分
+            const actualArea = numericalIntegration(f, xMin, xMax, functionMode);
+
+            // 计算相对误差
+            const relativeError = Math.abs((estimatedArea - actualArea) / actualArea) * 100;
+
+            // 显示结果
+            showResults(
+                estimatedArea,
+                `蒙特卡洛模拟 (${count}次): 内部点 ${insideCount}, 外部点 ${totalCount - insideCount}`,
+                actualArea,
+                `数值积分结果 (${functionMode === 'x-axis' ? '与x轴' : '与y轴'})`,
+                relativeError
+            );
+        }
+
+        // 数值积分
+        function numericalIntegration(f, xMin, xMax, mode) {
+            // 使用辛普森法进行数值积分
+            const n = 10000; // 积分区间数
+            let h = (xMax - xMin) / n;
+            let sum = 0;
+
+            for (let i = 0; i <= n; i++) {
+                const x = xMin + i * h;
+                const fx = f(x);
+                const absFx = Math.abs(fx);
+
+                if (i === 0 || i === n) {
+                    sum += absFx;
+                } else if (i % 2 === 0) {
+                    sum += 2 * absFx;
+                } else {
+                    sum += 4 * absFx;
+                }
+            }
+
+            return (h / 3) * sum;
+        }
+
+        // 获取图形的理论面积
+        function getActualShapeArea(scale) {
+            switch (currentShape) {
+                case 'circle':
+                    const circleRadius = scale * 15;
+                    return Math.PI * circleRadius * circleRadius;
+                case 'square':
+                    const squareSide = scale * 20;
+                    return squareSide * squareSide;
+                case 'triangle':
+                    const triangleSize = scale * 20;
+                    return (triangleSize * 2 * triangleSize * 2) / 2;
+                case 'ellipse':
+                    const ellipseRadiusX = scale * 25;
+                    const ellipseRadiusY = scale * 15;
+                    return Math.PI * ellipseRadiusX * ellipseRadiusY;
+                default:
+                    return 0;
+            }
+        }
+
+        // 获取图形名称
+        function getShapeName() {
+            switch (currentShape) {
+                case 'circle':
+                    return '圆形';
+                case 'square':
+                    return '正方形';
+                case 'triangle':
+                    return '三角形';
+                case 'ellipse':
+                    return '椭圆';
+                default:
+                    return '未知图形';
+            }
+        }
+
+        // 检查点是否在三角形内
+        function isPointInTriangle(pt, v1, v2, v3) {
+            // 使用重心坐标法
+            const d1 = sign(pt, v1, v2);
+            const d2 = sign(pt, v2, v3);
+            const d3 = sign(pt, v3, v1);
+
+            const hasNeg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+            const hasPos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+
+            return !(hasNeg && hasPos);
+        }
+
+        // 计算叉积
+        function sign(p1, p2, p3) {
+            return (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+        }
+
+        // 解析函数表达式
+        function parseFunction(expression) {
+            // 替换常见的数学函数和运算符
+            let expr = expression
+                .replace(/sin/g, 'Math.sin')
+                .replace(/cos/g, 'Math.cos')
+                .replace(/tan/g, 'Math.tan')
+                .replace(/exp/g, 'Math.exp')
+                .replace(/log/g, 'Math.log')
+                .replace(/sqrt/g, 'Math.sqrt')
+                .replace(/abs/g, 'Math.abs')
+                .replace(/pi/g, 'Math.PI')
+                .replace(/PI/g, 'Math.PI')
+                .replace(/e/g, 'Math.E')
+                .replace(/E/g, 'Math.E')
+                .replace(/\^/g, '**'); // 替换幂运算符
+
+            // 创建函数
+            try {
+                return new Function('x', 'return ' + expr + ';');
+            } catch (error) {
+                throw new Error('函数表达式无效: ' + expression);
+            }
+        }
+
+        // 显示结果
+        function showResults(monteCarloResult, monteCarloNote, actualResult, actualNote, errorResult) {
+            document.getElementById('result-container').classList.remove('hidden');
+            document.getElementById('monte-carlo-result').textContent = monteCarloResult.toFixed(10);
+            document.getElementById('monte-carlo-note').textContent = monteCarloNote;
+            document.getElementById('actual-result').textContent = actualResult.toFixed(10);
+            document.getElementById('actual-note').textContent = actualNote;
+            document.getElementById('error-result').textContent = errorResult.toFixed(5) + '%';
+        }
+
+        // 隐藏结果
+        function hideResults() {
+            document.getElementById('result-container').classList.add('hidden');
+        }
+
+        // 显示错误
+        function showError(message) {
+            const errorElement = document.getElementById('error-message');
+            errorElement.textContent = message;
+            errorElement.classList.remove('hidden');
+        }
+
+        // 隐藏错误
+        function hideError() {
+            document.getElementById('error-message').classList.add('hidden');
+        }
+
+        // 清空画布
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            hideResults();
+            hideError();
+        }
+
+        // 显示理论值
+        function showActual() {
+            if (currentMode === 'shape') {
+                const scale = parseFloat(document.getElementById('shape-scale').value) || 5;
+                const actualArea = getActualShapeArea(scale);
+
+                showResults(
+                    actualArea,
+                    '理论值',
+                    actualArea,
+                    `理论值 (${getShapeName()})`,
+                    0
+                );
+            } else {
+                try {
+                    const functionInput = document.getElementById('function-input').value;
+                    const xMin = parseFloat(document.getElementById('x-range-min').value);
+                    const xMax = parseFloat(document.getElementById('x-range-max').value);
+                    const functionMode = document.getElementById('function-mode').value;
+
+                    const f = parseFunction(functionInput);
+                    const actualArea = numericalIntegration(f, xMin, xMax, functionMode);
+
+                    showResults(
+                        actualArea,
+                        '数值积分结果',
+                        actualArea,
+                        `数值积分结果 (${functionMode === 'x-axis' ? '与x轴' : '与y轴'})`,
+                        0
+                    );
+                } catch (error) {
+                    showError('计算理论值时发生错误: ' + error.message);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
